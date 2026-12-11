@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+**/build/
+.idea/*
+!.idea/gradle.xml
+local.properties
+*.iml
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.dpapi
+.env
+.env.*

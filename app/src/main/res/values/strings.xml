@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">SaBai</string>
+    <string name="offer_query">Search offers by keyword</string>
+    <string name="offer_query_too_long">Use %1$d characters or fewer.</string>
+    <string name="search">Search</string>
+    <string name="loading_offers">Loading offers…</string>
+    <string name="offer_search_failed">Couldn’t load offers. Check your connection and try again.</string>
+    <string name="retry">Retry</string>
+    <string name="no_offers">No matching offers.</string>
+    <string name="offer_result_count">Offers shown: %1$d</string>
+    <string name="offer_byline">%1$s · %2$s</string>
+</resources>
