@@ -9,7 +9,7 @@ from uuid import UUID
 api = Path(__file__).resolve().parents[2] / "moth-gold-api"
 sys.path.insert(0, str(api))
 from app import create_app
-from flask import request
+from flask import redirect, request
 from tests.fixtures.guest_offer_search import GuestOffersFixture, OFFER
 
 def uid(n):
@@ -48,6 +48,8 @@ class Market(GuestOffersFixture):
 
     def select(self, table, params):
         args = dict(params)
+        if table=="category" and args.get("select")=="uuid,name,is_active,rank":
+            return [{"uuid": cat, "name": "Books", "is_active": True, "rank": 1}]
         if table=="pilot_area":
             return super().select(table,params)
         if table=="offer" and "title" in args and not super().select(table,params):
@@ -147,6 +149,8 @@ if __name__=="__main__":
 
     @app.after_request
     def faults(result):
+        if request.path=="/api/categories" and os.getenv("SABAI_LEGACY_PROXY")=="1":
+            return redirect("/")
         if request.path=="/api/offers":
             if request.args.get("q")=="qc-malformed":
                 result.set_data('{"data":{"items":{}},"feedback":{"opCode":"MG-000"}}')

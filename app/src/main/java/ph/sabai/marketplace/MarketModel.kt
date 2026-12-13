@@ -35,12 +35,13 @@ internal fun MarketApi.fetch(p: Page, user: Identity): Content {
         "Replies" -> {
             val links = call("actions/replies/"+id).rows()
             val ids = links.filter { it.optBoolean("available") }.map { it.s("offerUuid") }.toSet()
-            val found = mutableListOf<Row>()
-            var n = 1
-            while (found.size < ids.size && n <= 101) {
-                val offers = call("offers?page="+n++ +"&pageSize=50").rows()
-                found.addAll(offers.filter { it.id in ids })
-                if (offers.size < 50) break
+            val found = ids.mapNotNull { offerId ->
+                try {
+                    call("offers/" + encode(offerId))
+                } catch (e: Failure) {
+                    if (e.status != 404) throw e
+                    null // The offer may have closed since the replies were loaded.
+                }
             }
             Content(links,mapOf("offers" to found))
         }
@@ -117,11 +118,18 @@ internal class MarketModel : ViewModel() {
         content=result
         if (p.screen=="Pilot") categories=result.items
         if (p.screen=="Offers" && !member) {
-            categories=(categories+result.items.mapNotNull {
-                val key=it.s("category_uuid")
-                if (key.isBlank()) null else row("uuid" to key,
-                    "name" to it.s("category_name").ifBlank { "Like "+it.s("title") })
-            }).distinctBy { it.id }
+            categories=withContext(Dispatchers.IO) {
+                try {
+                    MarketApi().call("categories").rows()
+                } catch (e: Failure) {
+                    // Older pilot proxies may not serve the catalog yet.
+                    if (e.status != 404 && e.status != 302) throw e
+                    (categories+result.items.mapNotNull {
+                        val id=it.s("category_uuid")
+                        if (id.isBlank()) null else row("uuid" to id,"name" to ("Like "+it.s("title")))
+                    }).distinctBy { it.id }
+                }
+            }
         }
     }
     fun load(next: Page = page, push: Boolean=false) {
