@@ -33,6 +33,9 @@ class MarketJourneyTest {
                 Triple("administrator","Pilot","Add category"),
                 Triple("system_administrator","Operations","Backups & recovery"))) {
                 runBlocking { withContext(Dispatchers.Main) { activity.model.connect(MarketApi(role)) } }
+                // Wait for the new account and its navigation items to finish composing.
+                runner.waitForIdleSync()
+                device.waitForIdle(2000)
                 visible(tab).click()
                 visible(outcome)
                 if(role=="contributor") {
