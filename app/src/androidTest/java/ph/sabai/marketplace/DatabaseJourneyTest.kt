@@ -58,6 +58,8 @@ class DatabaseJourneyTest {
         val jpeg=row("jpeg" to java.util.Base64.getEncoder().encodeToString(out.toByteArray()))
         denied { buyer.call(photo,jpeg) }
         assertEquals(maker.call(photo,jpeg).id,MarketApi().call(photo).id)
+        assertTrue(MarketApi().fetch(Page(),Identity()).items.none { it.s("title").startsWith("Bamboo") })
+        assertEquals("Books", MarketApi().call("categories").rows().single().s("name"))
         val good=publish(maker,"good")
         val service=publish(maker,"service")
         val request=publish(buyer,"request")
@@ -74,6 +76,13 @@ class DatabaseJourneyTest {
         assertTrue(MarketApi().fetch(search,Identity()).items.any { it.id==good })
         maker.call("requests/"+request+"/replies",row("offerUuid" to good))
         assertEquals(good,buyer.fetch(Page("Replies",request),them)["offers"].first().id)
+        assertEquals(good,MarketApi().call("offers/"+good).id)
+        val categoryPath="actions/category/"+id(8)
+        admin.call(categoryPath,row("name" to "Books","active" to false))
+        assertFalse(MarketApi().call("categories").rows().single().getBoolean("is_active"))
+        assertTrue(buyer.fetch(Page("Replies",request),them).items.single().getBoolean("available"))
+        assertTrue(MarketApi().fetch(search,Identity()).items.any { it.id==good })
+        admin.call(categoryPath,row("name" to "Books","active" to true))
         denied { third.call("actions/replies/"+request) }
         val thread=buyer.call("offers/"+good+"/conversation",row()).id
         assertEquals(thread,buyer.call("offers/"+good+"/conversation",row()).id)
@@ -101,7 +110,13 @@ class DatabaseJourneyTest {
         assertEquals(submitted.id,buyer.call("exchanges/"+exchange+"/review",row("rating" to 1)).id)
         assertEquals(5,buyer.fetch(Page("Reviews",me.id),them).items.single().getInt("rating"))
         assertFalse(MarketApi().fetch(search,Identity()).items.any { it.id==good })
+        try {
+            MarketApi().call("offers/"+good)
+            fail("Closed offer must be hidden from direct lookup")
+        } catch (e: Failure) { assertEquals(404,e.status) }
+        admin.call(categoryPath,row("name" to "Books","active" to false))
         assertFalse(buyer.fetch(Page("Replies",request),them).items.single().getBoolean("available"))
+        admin.call(categoryPath,row("name" to "Books","active" to true))
         val second=buyer.call("offers/"+service+"/conversation",row()).id
         val cancelled=open(second)
         maker.call("exchanges/"+cancelled+"/cancel",row())
