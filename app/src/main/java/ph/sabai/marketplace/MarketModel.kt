@@ -156,6 +156,11 @@ internal class MarketModel : ViewModel() {
         reset()
         load()
     }
+    internal fun useFixtureRole(role: String) = work(true) {
+        check(BuildConfig.DEBUG && BuildConfig.API_ORIGIN == "http://127.0.0.1:19781")
+        connect(MarketApi(role))
+    }
+
     fun login(launch: (String)->Unit) = work(true) {
         val attempt = GoogleFlow()
         val url=withContext(Dispatchers.IO) { attempt.start() }

@@ -28,6 +28,19 @@ internal fun MarketModel.block(id: String) = action("Block member","block",id,
         return
     }
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        if (BuildConfig.DEBUG && BuildConfig.API_ORIGIN == "http://127.0.0.1:19781") {
+            Panel {
+                Heading("Emulator role preview")
+                Note("Uses sample accounts and data from the local test server.")
+                for ((role, label) in listOf("guest" to "Guest", "contributor" to "Contributor",
+                    "moderator" to "Moderator", "administrator" to "Administrator",
+                    "system_administrator" to "System administrator")) {
+                    FilterChip(selected = m.user.role == role, enabled = !m.busy,
+                        onClick = { if (role == "guest") m.logout() else m.useFixtureRole(role) },
+                        label = { Text(label) })
+                }
+            }
+        }
         Panel {
             if(m.user.role=="guest") {
                 Heading("Welcome to SaBai")
