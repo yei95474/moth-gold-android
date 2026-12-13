@@ -85,6 +85,9 @@ class MainActivity : ComponentActivity() {
     BackHandler(m.canBack) { m.back() }
     val tabs=listOf("Offers")+when(m.user.role) {
         "contributor" -> listOf("Requests","My listings","Inbox")
+        "moderator" -> listOf("Moderation")
+        "administrator" -> listOf("Pilot")
+        "system_administrator" -> listOf("Operations")
         else -> emptyList()
     }+"Account"
     Scaffold { insets ->
@@ -127,6 +130,7 @@ class MainActivity : ComponentActivity() {
                             "Offers","Requests","My listings","Photo","Link offer","Replies","Reviews" -> listings(m)
                             "Conversation","Inbox" -> messages(m)
                             "Account","Policy" -> item { Account(m,launch) }
+                            else -> staff(m)
                         }
                     }
                 }
