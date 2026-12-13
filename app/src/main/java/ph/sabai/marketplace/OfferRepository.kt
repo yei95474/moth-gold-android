@@ -2,8 +2,8 @@ package ph.sabai.marketplace
 
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.IOException
-import java.net.HttpURLConnection
+
+
 import java.net.URI
 import java.net.URLEncoder
 
@@ -28,28 +28,6 @@ internal class OfferQuery private constructor(val keyword: String) {
             val keyword = input.trim()
             if (keyword.codePointCount(0, keyword.length) > MAX_QUERY_LENGTH) return null
             return OfferQuery(keyword)
-        }
-    }
-}
-
-internal class OfferRepository(private val origin: String) {
-    fun search(query: String): List<Offer> {
-        val validQuery = OfferQuery.fromInput(query) ?: throw IllegalArgumentException("Invalid offer query")
-        val connection = validQuery.url(origin).toURL().openConnection() as HttpURLConnection
-
-        try {
-            connection.connectTimeout = 5_000
-            connection.readTimeout = 8_000
-            connection.instanceFollowRedirects = false
-            connection.setRequestProperty("Accept", "application/json")
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IOException("Offer request failed with HTTP ${connection.responseCode}")
-            }
-
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            return parseOffers(body)
-        } finally {
-            connection.disconnect()
         }
     }
 }
