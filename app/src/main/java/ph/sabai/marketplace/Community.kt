@@ -73,3 +73,71 @@ internal fun MarketModel.block(id: String) = action("Block member","block",id,
         }
     }
 }
+internal fun LazyListScope.messages(m: MarketModel) {
+    val c=m.content
+    val me=m.user.id
+    if(m.page.screen=="Inbox") {
+        item { Heading(c.detail.s("unread")+" unread · "+c.detail.s("pending")+" to confirm") }
+        if(c.items.isEmpty()) item { Note("No conversations yet. Message a member from an offer.") }
+        items(c.items) { t ->
+            val counts=c["counts"].find { it.id==t.id }
+            Panel {
+                Heading(c["offer"].find { it.id==t.s("offer_uuid") }?.s("title") ?: "Offer "+t.s("offer_uuid").take(8))
+                Note("Thread "+t.id.take(8)+" · "+t.s("last_message_at").take(16).replace('T',' '))
+                Note((counts?.s("unread") ?: "0")+" unread · "+(counts?.s("pending") ?: "0")+" pending")
+                Act("Open chat") { m.open("Conversation",t.id) }
+            }
+        }
+        return
+    }
+    if(m.page.screen!="Conversation" || c.detail.isNull("uuid")) return
+    val thread=c.detail
+    val other=if(thread.s("owner_uuid")==me) thread.s("participant_uuid") else thread.s("owner_uuid")
+    val blocked=c["account_block"].any { it.s("blocked_uuid")==other }
+    val base="conversations/"+thread.id
+    item {
+        Actions {
+            Act("Reviews") { m.open("Reviews",other) }
+            Act("Report member") { m.report("account",other) }
+            if(!blocked) Act("Block") { m.block(other) }
+            else Act("Unblock") { m.action("Unblock member","unblock",other) }
+        }
+        if(!blocked) Actions {
+            Button({m.form=Form("Send message",base+"/messages",listOf(Field("body","Message",max=5000)),row("uuid" to fresh()))}) { Text("Write message") }
+            if(c["exchange"].none { it.s("status")=="pending" }) Act("Open exchange") {
+                m.form=Form("Open exchange",base+"/exchanges",fixed=row("uuid" to fresh()),
+                    explanation="Requires an active offer. Confirm only after handoff.")
+            }
+        }
+    }
+    items(c["exchange"].reversed()) { x ->
+        val path="exchanges/"+x.id
+        Panel {
+            Heading("Exchange · "+x.s("status"))
+            if(x.s("status")=="pending") {
+                val confirmed=c["exchange_confirmation"].any { it.s("exchange_uuid")==x.id && it.s("participant_uuid")==me }
+                if(confirmed) Note("Waiting for the other member.")
+                Actions {
+                    if(!confirmed) Act("Confirm handoff") { m.form=Form("Confirm handoff",path+"/confirm",
+                        explanation="Confirm only after handoff. Both members must confirm to complete the exchange.") }
+                    Act("Cancel exchange") { m.form=Form("Cancel exchange",path+"/cancel") }
+                }
+            }
+            if(x.s("status")=="completed" && c["review"].none { it.s("exchange_uuid")==x.id && it.s("reviewer_uuid")==me })
+                Act("Leave review") { m.form=Form("Leave review",path+"/review",listOf(choice("rating","Rating","1","2","3","4","5"),
+                    Field("body","Review (optional)",optional=true,max=1000))) }
+        }
+    }
+    if(c.items.isEmpty()) item { Note("No messages yet.") }
+    items(c.items) { message ->
+        val mine=message.s("created_by")==me
+        Panel {
+            Note((if(mine) "You" else "Member")+" · "+message.s("created_at").take(16).replace('T',' '))
+            Text(message.s("body"))
+            if(!mine) Actions {
+                if(message.isNull("read_at")) Act("Mark read") { m.send("messages/"+message.id+"/read") }
+                Act("Report message") { m.report("message",message.id) }
+            }
+        }
+    }
+}

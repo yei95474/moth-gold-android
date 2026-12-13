@@ -118,7 +118,8 @@ internal fun LazyListScope.listings(m: MarketModel) {
             if(offer && (!manage || r.active())) Act("View photo") { m.open("Photo",r.id) }
             if(!offer && mine) Act("View replies") { m.open("Replies",r.id) }
             if(m.member && !mine && owner!=null) {
-                if(!offer) Button({ m.open("Link offer",r.id) }) { Text("Reply") }
+                if(offer) Button({ m.send("offers/"+r.id+"/conversation",after="Conversation") }) { Text("Message") }
+                else Button({ m.open("Link offer",r.id) }) { Text("Reply") }
                 Act("Reviews") { m.open("Reviews",owner.id) }
             }
         }

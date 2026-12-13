@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(p) { list.scrollToItem(0) }
     BackHandler(m.canBack) { m.back() }
     val tabs=listOf("Offers")+when(m.user.role) {
-        "contributor" -> listOf("Requests","My listings")
+        "contributor" -> listOf("Requests","My listings","Inbox")
         else -> emptyList()
     }+"Account"
     Scaffold { insets ->
@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
                     if(p==m.page && !m.busy && (m.error.isEmpty() || p.screen=="Account")) {
                         when(p.screen) {
                             "Offers","Requests","My listings","Photo","Link offer","Replies","Reviews" -> listings(m)
+                            "Conversation","Inbox" -> messages(m)
                             "Account","Policy" -> item { Account(m,launch) }
                         }
                     }
