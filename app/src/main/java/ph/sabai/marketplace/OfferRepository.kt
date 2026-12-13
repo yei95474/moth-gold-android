@@ -60,7 +60,11 @@ internal fun parseOffers(body: String): List<Offer> {
         throw JSONException("Unexpected offer response code")
     }
 
-    val items = envelope.getJSONObject("data").getJSONArray("items")
+    return validateListings(envelope.getJSONObject("data"))
+}
+
+internal fun validateListings(data: Row): List<Offer> {
+    val items = data.getJSONArray("items")
     return List(items.length()) { index ->
         val item = items.getJSONObject(index)
         Offer(
