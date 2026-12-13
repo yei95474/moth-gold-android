@@ -12,3 +12,6 @@ local.properties
 *.dpapi
 .env
 .env.*
+
+# Python acceptance fixtures
+__pycache__/
