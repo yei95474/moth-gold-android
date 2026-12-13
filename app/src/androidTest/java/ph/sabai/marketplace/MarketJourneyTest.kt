@@ -32,7 +32,9 @@ class MarketJourneyTest {
                 Triple("moderator","Moderation","message · spam"),
                 Triple("administrator","Pilot","Add category"),
                 Triple("system_administrator","Operations","Backups & recovery"))) {
-                runBlocking { withContext(Dispatchers.Main) { activity.model.connect(MarketApi(role)) } }
+                runner.runOnMainSync { activity.model.tab("Account") }
+                val label = role.replace('_',' ').replaceFirstChar { it.uppercase() }
+                visible(label).click()
                 // Wait for the new account and its navigation items to finish composing.
                 runner.waitForIdleSync()
                 device.waitForIdle(2000)
