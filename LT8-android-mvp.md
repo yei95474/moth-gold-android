@@ -32,7 +32,7 @@ All screens share loading, refresh, access failure and retry states. After an am
 
 ## Remaining verification
 
-The production Supabase project must enable Google and allow the exact return URL ph.sabai.marketplace://auth/callback. The Google client must allow https://oqzdbnxdonznktlspfnv.supabase.co/auth/v1/callback. The owner must link verified accounts. Current approved policies and staff assignments are still pending. Repeat sign-in, policy acceptance and the two-member pilot flow after configuration. No physical phone appeared in adb devices during this run.
+Google sign-in is unavailable for this pilot. Emulator checks exercised signed-in roles with synthetic sessions. The live pilot was verified as a guest. No physical phone appeared in adb devices during this run.
 
 The public API accepts categoryUuid but omits a public category catalog and names. Guest filters use examples from already loaded offers. Contributors get the synchronized catalog. A public catalog or category name in the discovery response would enable complete named filters for guests. A listing photo can be checked on demand because discovery does not return a photo flag. A 404 displays the unavailable state.
 
