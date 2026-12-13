@@ -1,6 +1,9 @@
 package ph.sabai.marketplace
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,7 +42,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF315B47),onPrimary=Color.White,
                 background=Color(0xFFF7F5EF),surface=Color.White,onSurface=Color(0xFF1D2924),
-                secondaryContainer=Color(0xFFE2EDE4),outlineVariant=Color(0xFFDCE2DC))) {
+                onBackground=Color(0xFF1D2924),error=Color(0xFFA3332C),
+                outline=Color(0xFF59665F),secondaryContainer=Color(0xFFE9EEE9),outlineVariant=Color(0xFFDCE2DC))) {
                 Market(model) { url -> startActivity(Intent(Intent.ACTION_VIEW,url.toUri())) }
             }
         }
@@ -59,12 +63,12 @@ class MainActivity : ComponentActivity() {
     Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
 }
 @Composable internal fun Note(text: String) {
-    Text(text,color=Color(0xFF526359),style=MaterialTheme.typography.bodyMedium)
+    Text(text,color=Color(0xFF59665F),style=MaterialTheme.typography.bodyMedium)
 }
 @Composable internal fun Panel(body: @Composable ColumnScope.()->Unit) {
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White),
-        border=BorderStroke(1.dp,Color(0xFFDCE2DC))) {
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp),content=body)
+        shape=RoundedCornerShape(20.dp),border=BorderStroke(1.dp,Color(0xFFDCE2DC))) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=body)
     }
 }
 @Composable internal fun Actions(body: @Composable RowScope.()->Unit) {
@@ -81,6 +85,7 @@ class MainActivity : ComponentActivity() {
 @Composable internal fun Market(m: MarketModel, launch: (String)->Unit) {
     val p=m.page
     val list=rememberLazyListState()
+    val keyboardFocus = LocalFocusManager.current
     LaunchedEffect(p) { list.scrollToItem(0) }
     BackHandler(m.canBack) { m.back() }
     val tabs=listOf("Offers")+when(m.user.role) {
@@ -90,47 +95,84 @@ class MainActivity : ComponentActivity() {
         "system_administrator" -> listOf("Operations")
         else -> emptyList()
     }+"Account"
-    Scaffold { insets ->
-        Column(Modifier.padding(insets).fillMaxSize().imePadding(),horizontalAlignment=Alignment.CenterHorizontally) {
-            Surface(color=Color(0xFF244635),modifier=Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(horizontal=20.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Image(painterResource(R.drawable.ic_sabai),null,Modifier.size(36.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.app_name),color=Color.White,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-                    Spacer(Modifier.weight(1f))
-                    if(m.user.role=="guest") Text("CAMPUS  /  MARKET",color=Color(0xFFF3D791),style=MaterialTheme.typography.labelMedium)
-                    else TextButton({m.tab("Account")}) { Text("Account",color=Color(0xFFF3D791)) }
+    val wide = LocalConfiguration.current.screenWidthDp >= 840
+    val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    val compactHeight = LocalConfiguration.current.screenHeightDp < 480
+    val selected = when (p.screen) {
+        "Conversation" -> "Inbox"
+        "Policy" -> "Account"
+        "Replies" -> "My listings"
+        "Link offer" -> "Requests"
+        "Evidence" -> "Moderation"
+        else -> p.screen
+    }
+    Scaffold(containerColor = Color(0xFFF7F5EF)) { insets ->
+        Row(Modifier.padding(insets).fillMaxSize().imePadding()) {
+            if (wide) NavigationRail(containerColor = Color.White) {
+                tabs.forEach { tab ->
+                    key(tab) {
+                        NavigationRailItem(selected == tab, { m.tab(tab) },
+                            icon = { DestinationIcon(tab) }, label = { Text(tab) })
+                    }
                 }
             }
-            Column(Modifier.widthIn(max=780.dp).fillMaxWidth().padding(horizontal=16.dp)) {
-                Actions {
-                    if(p.screen !in tabs && m.canBack) Act("Back") { m.back() }
-                    tabs.filter { it!="Account" || m.user.role=="guest" }.forEach { tab ->
-                        FilterChip(p.screen==tab,{ m.tab(tab) },{ Text(tab) })
-                    }
-                }
-                if (m.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (m.notice.isNotEmpty()) Text(m.notice,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
-                if (m.error.isNotEmpty() && m.form==null) {
-                    Alert(m.error)
-                    Act(stringResource(R.string.retry)) { m.load() }
-                }
-                LazyColumn(Modifier.fillMaxSize(),state=list,verticalArrangement=Arrangement.spacedBy(10.dp),
-                    contentPadding=PaddingValues(vertical=10.dp)) {
-                    if(p.screen in listOf("Offers","Requests")) item { Discovery(m) }
-                    else item {
-                        Row(verticalAlignment=Alignment.CenterVertically) {
-                            Heading(p.screen)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!compactHeight || p.screen !in tabs) {
+                    Surface(color = Color(0xFF244635), modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(horizontal=16.dp).heightIn(min=64.dp),
+                            verticalAlignment=Alignment.CenterVertically) {
+                            Image(painterResource(R.drawable.ic_sabai),null,Modifier.size(40.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.app_name),color=Color.White,
+                                style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                             Spacer(Modifier.weight(1f))
-                            TextButton({m.load()}) { Text("Refresh") }
+                            if(p.screen !in tabs && m.canBack) {
+                                TextButton({ m.back() }) { Text("Back",color=Color.White) }
+                            } else {
+                                Text("Campus market",color=Color(0xFFF7F5EF),style=MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
-                    if(p==m.page && !m.busy && (m.error.isEmpty() || p.screen=="Account")) {
-                        when(p.screen) {
-                            "Offers","Requests","My listings","Photo","Link offer","Replies","Reviews" -> listings(m)
-                            "Conversation","Inbox" -> messages(m)
-                            "Account","Policy" -> item { Account(m,launch) }
-                            else -> staff(m)
+                }
+                Column(Modifier.weight(1f).widthIn(max=800.dp).fillMaxWidth()
+                    .padding(horizontal=if(wide) 32.dp else 16.dp)) {
+                    if (m.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (m.notice.isNotEmpty()) Text(m.notice,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                    if (m.error.isNotEmpty() && m.form==null) {
+                        Alert(m.error)
+                        Act(stringResource(R.string.retry)) { keyboardFocus.clearFocus(); m.load() }
+                    }
+                    LazyColumn(Modifier.fillMaxSize(),state=list,verticalArrangement=Arrangement.spacedBy(16.dp),
+                        contentPadding=PaddingValues(vertical=20.dp)) {
+                        if(p.screen in listOf("Offers","Requests")) item { Discovery(m) }
+                        else item {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Heading(p.screen)
+                                Spacer(Modifier.weight(1f))
+                                TextButton({m.load()}) { Text("Refresh") }
+                            }
+                        }
+                        if(p==m.page && !m.busy && (m.error.isEmpty() || p.screen=="Account")) {
+                            when(p.screen) {
+                                "Offers","Requests","My listings","Photo","Link offer","Replies","Reviews" -> listings(m)
+                                "Conversation","Inbox" -> messages(m)
+                                "Account","Policy" -> item { Account(m,launch) }
+                                else -> staff(m)
+                            }
+                        }
+                    }
+                }
+                if (!wide && !typing) NavigationBar(containerColor=Color.White,windowInsets=WindowInsets(0)) {
+                    tabs.forEach { tab ->
+                        key(tab) {
+                            NavigationBarItem(selected == tab, { m.tab(tab) },
+                                icon = { DestinationIcon(tab) },
+                                label = { Text(tab, textAlign=TextAlign.Center) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor=Color(0xFFE9EEE9),
+                                    selectedIconColor=Color(0xFF244635),
+                                    selectedTextColor=Color(0xFF244635),
+                                    unselectedIconColor=Color(0xFF59665F)))
                         }
                     }
                 }
@@ -140,45 +182,78 @@ class MainActivity : ComponentActivity() {
     m.form?.let { key(it) { Editor(m,it) } }
 }
 
+@Composable private fun DestinationIcon(tab: String) {
+    val resource = when (tab) {
+        "Offers" -> R.drawable.nav_offers
+        "Inbox" -> R.drawable.nav_inbox
+        "Account" -> R.drawable.nav_account
+        "Requests" -> R.drawable.nav_requests
+        else -> R.drawable.nav_listings
+    }
+    Icon(painterResource(resource), contentDescription=null)
+}
+
 @Composable private fun Discovery(m: MarketModel) {
     val p=m.page
     val offers=p.screen=="Offers"
     var input by rememberSaveable(p.screen,p.query) { mutableStateOf(p.query) }
-    val valid=OfferQuery.fromInput(input)!=null
     val focus=LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(p.query, p.category) {
+        if (p.query.isNotEmpty() || p.category.isNotEmpty()) {
+            focus.clearFocus(force=true)
+            keyboard?.hide()
+        }
+    }
+    val valid=OfferQuery.fromInput(input)!=null
+
     fun search(category: String) {
-        focus.clearFocus()
+        keyboard?.hide()
+        focus.clearFocus(force=true)
         if(valid) m.load(p.copy(query=input.trim(),category=category,number=1))
     }
-    Heading(if(offers) "Explore offers" else "Community requests")
+    Spacer(Modifier.height(4.dp))
+    Text(if(offers) "Explore offers" else "Community requests",
+        Modifier.semantics { heading() }, style=MaterialTheme.typography.headlineMedium,
+        fontWeight=FontWeight.Bold)
+    Spacer(Modifier.height(12.dp))
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(input,{ input=it },Modifier.weight(1f),singleLine=true,isError=!valid,
+            shape=RoundedCornerShape(14.dp),
+            colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Color.White,
+                focusedContainerColor=Color.White, unfocusedBorderColor=Color(0xFFB4C2B7)),
             label={ Text(if(offers) stringResource(R.string.offer_query) else "Search requests by keyword") },
             keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
             keyboardActions=KeyboardActions(onSearch={search(p.category)}))
-        Button({ search(p.category) },enabled=valid) { Text(stringResource(R.string.search)) }
+        Button({ search(p.category) },Modifier.heightIn(min=56.dp),shape=RoundedCornerShape(14.dp),enabled=valid) { Text(stringResource(R.string.search)) }
     }
+    Spacer(Modifier.height(16.dp))
     if (!valid) Alert(stringResource(R.string.offer_query_too_long,MAX_QUERY_LENGTH))
-    if(m.user.role=="guest" && m.categories.isNotEmpty()) Note("Filter by the same category as a listing")
+
     if (m.categories.isNotEmpty() || m.member) Actions {
         if(m.member && m.categories.any { it.optBoolean("is_active") })
             Act(if(offers) "New offer" else "New request") { m.listing(offers) }
-        FilterChip(p.category=="",{search("")},{ Text("All") })
+        FilterChip(p.category=="",{search("")},{ Text("All categories") })
         m.categories.forEach { category ->
             FilterChip(p.category==category.id,{search(category.id)},{ Text(category.s("name").take(28)) })
         }
     }
-    if(m.busy) Note(if(offers) stringResource(R.string.loading_offers) else "Loading requestsâ€¦")
+    if(m.busy) Note(if(offers) stringResource(R.string.loading_offers) else "Loading requests…")
     else if(m.error.isEmpty()) {
         if(m.content.items.isEmpty()) {
             Panel {
-                Heading(if(offers) stringResource(R.string.no_offers) else "No matching requests.")
-                if(p.query.isNotEmpty() || p.category.isNotEmpty()) {
-                    Note("Try a broader keyword or remove the category filter.")
-                    Act("Clear filters") { input=""; m.load(Page(p.screen)) }
-                } else {
-                    Note("Active listings from members will appear here.")
-                    if(m.user.role=="guest") Act("Sign in or read the rules") { m.tab("Account") }
+                val filtered = p.query.isNotEmpty() || p.category.isNotEmpty()
+                Column(Modifier.fillMaxWidth().padding(vertical=12.dp),
+                    horizontalAlignment=Alignment.CenterHorizontally,
+                    verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    if (!filtered) Image(painterResource(R.drawable.campus_market),null,
+                        Modifier.widthIn(max=320.dp).fillMaxWidth().aspectRatio(320f/170))
+                    Heading(if(offers) stringResource(R.string.no_offers) else "No matching requests.")
+                    Text(if(filtered) "Try a different keyword or clear your filters."
+                        else "New listings from your campus will appear here.",
+                        color=Color(0xFF59665F),textAlign=TextAlign.Center)
+                    if(filtered) Act("Clear filters") { input=""; m.load(Page(p.screen)) }
+                    else if(m.user.role=="guest") Button({m.tab("Account")}) { Text("Sign in to participate") }
                 }
             }
         } else Note(if(offers) stringResource(R.string.offer_result_count,m.content.items.size) else "Requests shown: "+m.content.items.size)
@@ -220,7 +295,7 @@ class MainActivity : ComponentActivity() {
                             m.send(path,body,f.after)
                         }
                         catch(e: IllegalArgumentException) { warning=e.message.orEmpty() }
-                    },enabled=!m.writing) { Text(if(m.writing) "Savingâ€¦" else "Confirm") }
+                    },enabled=!m.writing) { Text(if(m.writing) "Saving…" else "Confirm") }
                 }
             }
         }

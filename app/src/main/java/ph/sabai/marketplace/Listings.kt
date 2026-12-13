@@ -94,8 +94,15 @@ internal fun LazyListScope.listings(m: MarketModel) {
         Heading(r.s("title"))
         if(owner!=null) Text(stringResource(R.string.offer_byline,owner.s("displayName"),r.optJSONObject("pilotArea")?.s("name").orEmpty()),
             color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
-        if(offer) Text(listOf(r.s("kind").replaceFirstChar { it.uppercase() },
-            if(r.isNull("price_amount")) "Request a quote" else "₱"+r.s("price_amount")).filter { it.isNotBlank() }.joinToString("  ·  "))
+        if(offer) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Surface(color=Color(0xFFE9EEE9),shape=MaterialTheme.shapes.small) {
+                Text(if(r.s("kind")=="service") "Service" else "Goods",
+                    Modifier.padding(horizontal=12.dp,vertical=4.dp),color=Color(0xFF244635))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(if(r.isNull("price_amount")) "Request a quote" else "₱"+r.s("price_amount"),
+                style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+        }
         Text(r.s("description"))
         val expiry=r.s("expires_at").take(10)
         if(expiry.isNotBlank()) Note(listOfNotNull(category?.s("name")?.takeUnless { it.startsWith("Like ") },
