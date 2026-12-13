@@ -223,7 +223,7 @@ class MainActivity : ComponentActivity() {
             colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Color.White,
                 focusedContainerColor=Color.White, unfocusedBorderColor=Color(0xFFB4C2B7)),
             label={ Text(if(offers) stringResource(R.string.offer_query) else "Search requests by keyword") },
-            keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
+            keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search, autoCorrectEnabled=false),
             keyboardActions=KeyboardActions(onSearch={search(p.category)}))
         Button({ search(p.category) },Modifier.heightIn(min=56.dp),shape=RoundedCornerShape(14.dp),enabled=valid) { Text(stringResource(R.string.search)) }
     }
