@@ -27,7 +27,7 @@ internal fun MarketModel.block(id: String) = action("Block member","block",id,
         }
         return
     }
-    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement=Arrangement.spacedBy(Tokens.space3)) {
         if (BuildConfig.DEBUG && BuildConfig.API_ORIGIN == "http://127.0.0.1:19781") {
             Panel {
                 Heading("Emulator role preview")
@@ -45,7 +45,7 @@ internal fun MarketModel.block(id: String) = action("Block member","block",id,
             if(m.user.role=="guest") {
                 Heading("Welcome to SaBai")
                 Text("Browse offers freely. Posting and messaging require a verified student account and acceptance of the terms and community rules.")
-                Button({m.login(launch)}) { Text("Continue with Google") }
+                Button({m.login(launch)},Modifier.heightIn(min=Tokens.tapTargetLg)) { Text("Continue with Google") }
             } else {
                 Heading(m.user.name.ifBlank { m.user.role.replace('_',' ') })
                 Actions {
@@ -116,7 +116,7 @@ internal fun LazyListScope.messages(m: MarketModel) {
             else Act("Unblock") { m.action("Unblock member","unblock",other) }
         }
         if(!blocked) Actions {
-            Button({m.form=Form("Send message",base+"/messages",listOf(Field("body","Message",max=5000)),row("uuid" to fresh()))}) { Text("Write message") }
+            Button({m.form=Form("Send message",base+"/messages",listOf(Field("body","Message",max=5000)),row("uuid" to fresh()))},Modifier.heightIn(min=Tokens.tapTargetLg)) { Text("Write message") }
             if(c["exchange"].none { it.s("status")=="pending" }) Act("Open exchange") {
                 m.form=Form("Open exchange",base+"/exchanges",fixed=row("uuid" to fresh()),
                     explanation="Requires an active offer. Confirm only after handoff.")

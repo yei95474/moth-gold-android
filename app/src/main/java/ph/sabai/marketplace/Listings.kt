@@ -99,7 +99,7 @@ internal fun LazyListScope.listings(m: MarketModel) {
                 Text(if(r.s("kind")=="service") "Service" else "Goods",
                     Modifier.padding(horizontal=Tokens.space3,vertical=Tokens.space1),color=Tokens.brandStrong)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Tokens.space3))
             Text(if(r.isNull("price_amount")) "Request a quote" else "₱"+r.s("price_amount"),
                 style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
         }
@@ -125,8 +125,8 @@ internal fun LazyListScope.listings(m: MarketModel) {
             if(offer && (!manage || r.active())) Act("View photo") { m.open("Photo",r.id) }
             if(!offer && mine) Act("View replies") { m.open("Replies",r.id) }
             if(m.member && !mine && owner!=null) {
-                if(offer) Button({ m.send("offers/"+r.id+"/conversation",after="Conversation") }) { Text("Message") }
-                else Button({ m.open("Link offer",r.id) }) { Text("Reply") }
+                if(offer) Button({ m.send("offers/"+r.id+"/conversation",after="Conversation") },Modifier.heightIn(min=Tokens.tapTargetLg)) { Text("Message") }
+                else Button({ m.open("Link offer",r.id) },Modifier.heightIn(min=Tokens.tapTargetLg)) { Text("Reply") }
                 Act("Reviews") { m.open("Reviews",owner.id) }
             }
         }

@@ -43,6 +43,7 @@ internal object Tokens {
     val tapTargetLg = 48.dp
     val brandIcon = 40.dp
     val header = 76.dp
+    val contentWidth = 736.dp
     val radiusSm = 8.dp
     val radiusMd = 14.dp
     val radiusLg = 20.dp

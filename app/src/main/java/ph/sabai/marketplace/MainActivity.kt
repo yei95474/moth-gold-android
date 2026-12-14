@@ -1,7 +1,6 @@
 package ph.sabai.marketplace
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.*
@@ -69,14 +68,21 @@ class MainActivity : ComponentActivity() {
     }
 }
 @Composable internal fun Actions(body: @Composable RowScope.()->Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(Tokens.space2),
         verticalAlignment=Alignment.CenterVertically,content=body)
 }
 @Composable internal fun Act(label: String,click: ()->Unit) {
-    OutlinedButton(onClick=click) { Text(label) }
+    OutlinedButton(onClick=click,modifier=Modifier.heightIn(min=Tokens.tapTarget),
+        shape=MaterialTheme.shapes.small,border=BorderStroke(1.dp,Tokens.border)) { Text(label) }
 }
 @Composable private fun Alert(text: String) {
-    Text(text,Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=MaterialTheme.colorScheme.error)
+    Surface(Modifier.fillMaxWidth(),color=Tokens.warningBg,shape=MaterialTheme.shapes.small,
+        border=BorderStroke(1.dp,Tokens.danger)) {
+        Column(Modifier.padding(Tokens.space3),verticalArrangement=Arrangement.spacedBy(Tokens.space1)) {
+            Text("Attention",color=Tokens.danger,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
+            Text(text,Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=Tokens.ink,style=MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 @Composable internal fun Market(m: MarketModel, launch: (String)->Unit) {
@@ -109,44 +115,59 @@ class MainActivity : ComponentActivity() {
                 tabs.forEach { tab ->
                     key(tab) {
                         NavigationRailItem(selected == tab, { m.tab(tab) },
-                            icon = { DestinationIcon(tab) }, label = { Text(tab) })
+                            icon = { DestinationIcon(tab) }, label = { Text(tab) },
+                            colors = NavigationRailItemDefaults.colors(
+                                indicatorColor = Tokens.chip,
+                                selectedIconColor = Tokens.brandStrong,
+                                selectedTextColor = Tokens.brandStrong,
+                                unselectedIconColor = Tokens.muted,
+                                unselectedTextColor = Tokens.muted))
                     }
                 }
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (!compactHeight || p.screen !in tabs) {
-                    Surface(color = Color(0xFF244635), modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(horizontal=16.dp).heightIn(min=64.dp),
-                            verticalAlignment=Alignment.CenterVertically) {
-                            Image(painterResource(R.drawable.ic_sabai),null,Modifier.size(40.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.app_name),color=Color.White,
-                                style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            if(p.screen !in tabs && m.canBack) {
-                                TextButton({ m.back() }) { Text("Back",color=Color.White) }
-                            } else {
-                                Text("Campus market",color=Color(0xFFF7F5EF),style=MaterialTheme.typography.bodyMedium)
+                    Surface(color = Tokens.brandStrong, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(Modifier.padding(horizontal=Tokens.space4).heightIn(min=Tokens.header),
+                                verticalAlignment=Alignment.CenterVertically) {
+                                Image(painterResource(R.drawable.ic_sabai),null,Modifier.size(Tokens.brandIcon))
+                                Spacer(Modifier.width(Tokens.space2))
+                                Text(stringResource(R.string.app_name),color=Tokens.onBrand,
+                                    style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+                                Spacer(Modifier.weight(1f))
+                                if(p.screen !in tabs && m.canBack) {
+                                    TextButton({ m.back() },Modifier.heightIn(min=Tokens.tapTarget)) { Text("Back",color=Tokens.onBrand) }
+                                } else {
+                                    Text("Campus market",color=Tokens.canvas,style=MaterialTheme.typography.bodyMedium)
+                                }
                             }
+                            HorizontalDivider(thickness=2.dp,color=Tokens.accent)
                         }
                     }
                 }
-                Column(Modifier.weight(1f).widthIn(max=800.dp).fillMaxWidth()
-                    .padding(horizontal=if(wide) 32.dp else 16.dp)) {
+                Column(Modifier.weight(1f).widthIn(max=Tokens.contentWidth).fillMaxWidth()
+                    .padding(horizontal=if(wide) Tokens.space8 else Tokens.space4)) {
                     if (m.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (m.notice.isNotEmpty()) Text(m.notice,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                    if (m.notice.isNotEmpty()) Surface(Modifier.fillMaxWidth().padding(top=Tokens.space2),
+                        color=Tokens.chip,shape=MaterialTheme.shapes.small,border=BorderStroke(1.dp,Tokens.border)) {
+                        Text(m.notice,Modifier.padding(Tokens.space3).semantics { liveRegion=LiveRegionMode.Polite },
+                            color=Tokens.brandStrong,style=MaterialTheme.typography.bodyMedium)
+                    }
                     if (m.error.isNotEmpty() && m.form==null) {
+                        Spacer(Modifier.height(Tokens.space2))
                         Alert(m.error)
+                        Spacer(Modifier.height(Tokens.space2))
                         Act(stringResource(R.string.retry)) { keyboardFocus.clearFocus(); m.load() }
                     }
-                    LazyColumn(Modifier.fillMaxSize(),state=list,verticalArrangement=Arrangement.spacedBy(16.dp),
-                        contentPadding=PaddingValues(vertical=20.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(),state=list,verticalArrangement=Arrangement.spacedBy(Tokens.space4),
+                        contentPadding=PaddingValues(vertical=Tokens.space5)) {
                         if(p.screen in listOf("Offers","Requests")) item { Discovery(m) }
                         else item {
                             Row(verticalAlignment=Alignment.CenterVertically) {
                                 Heading(p.screen)
                                 Spacer(Modifier.weight(1f))
-                                TextButton({m.load()}) { Text("Refresh") }
+                                TextButton({m.load()},Modifier.heightIn(min=Tokens.tapTarget)) { Text("Refresh") }
                             }
                         }
                         if(p==m.page && !m.busy && (m.error.isEmpty() || p.screen=="Account")) {
@@ -210,12 +231,12 @@ class MainActivity : ComponentActivity() {
         focus.clearFocus(force=true)
         if(valid) m.load(p.copy(query=input.trim(),category=category,number=1))
     }
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Tokens.space1))
     Text(if(offers) "Explore offers" else "Community requests",
         Modifier.semantics { heading() }, style=MaterialTheme.typography.headlineMedium,
         fontWeight=FontWeight.Bold)
-    Spacer(Modifier.height(12.dp))
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    Spacer(Modifier.height(Tokens.space3))
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Tokens.space2)) {
         OutlinedTextField(input,{ input=it },Modifier.weight(1f),singleLine=true,isError=!valid,
             shape=MaterialTheme.shapes.medium,
             colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Tokens.surface,
@@ -225,7 +246,7 @@ class MainActivity : ComponentActivity() {
             keyboardActions=KeyboardActions(onSearch={search(p.category)}))
         Button({ search(p.category) },Modifier.heightIn(min=56.dp),shape=MaterialTheme.shapes.medium,enabled=valid) { Text(stringResource(R.string.search)) }
     }
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(Tokens.space4))
     if (!valid) Alert(stringResource(R.string.offer_query_too_long,MAX_QUERY_LENGTH))
 
     if (m.categories.isNotEmpty() || m.member) Actions {
@@ -241,9 +262,9 @@ class MainActivity : ComponentActivity() {
         if(m.content.items.isEmpty()) {
             Panel {
                 val filtered = p.query.isNotEmpty() || p.category.isNotEmpty()
-                Column(Modifier.fillMaxWidth().padding(vertical=12.dp),
+                Column(Modifier.fillMaxWidth().padding(vertical=Tokens.space3),
                     horizontalAlignment=Alignment.CenterHorizontally,
-                    verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    verticalArrangement=Arrangement.spacedBy(Tokens.space3)) {
                     if (!filtered) Image(painterResource(R.drawable.campus_market),null,
                         Modifier.widthIn(max=320.dp).fillMaxWidth().aspectRatio(320f/170))
                     Heading(if(offers) stringResource(R.string.no_offers) else "No matching requests.")
@@ -251,7 +272,7 @@ class MainActivity : ComponentActivity() {
                         else "New listings from your campus will appear here.",
                         color=Tokens.muted,textAlign=TextAlign.Center)
                     if(filtered) Act("Clear filters") { input=""; m.load(Page(p.screen)) }
-                    else if(m.user.role=="guest") Button({m.tab("Account")}) { Text("Sign in to participate") }
+                    else if(m.user.role=="guest") Button({m.tab("Account")},Modifier.heightIn(min=Tokens.tapTargetLg)) { Text("Sign in to participate") }
                 }
             }
         } else Note(if(offers) stringResource(R.string.offer_result_count,m.content.items.size) else "Requests shown: "+m.content.items.size)
@@ -263,7 +284,8 @@ class MainActivity : ComponentActivity() {
     var warning by remember { mutableStateOf("") }
     fun cancel() { if(!m.writing) { m.form=null; m.dismissError() } }
     Dialog(::cancel,properties=DialogProperties(usePlatformDefaultWidth=false)) {
-        Surface(Modifier.padding(16.dp).widthIn(max=560.dp).fillMaxWidth().imePadding(),shape=MaterialTheme.shapes.large) {
+        Surface(Modifier.padding(Tokens.space4).widthIn(max=560.dp).fillMaxWidth().imePadding(),
+            color=Tokens.surface,shape=MaterialTheme.shapes.large,border=BorderStroke(1.dp,Tokens.border)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(Tokens.space5),verticalArrangement=Arrangement.spacedBy(Tokens.space2)) {
                 Heading(f.title)
                 if(f.explanation.isNotBlank()) Note(f.explanation)
@@ -281,7 +303,7 @@ class MainActivity : ComponentActivity() {
                 if(warning.isNotBlank()) Alert(warning)
                 if(m.error.isNotBlank()) Alert(m.error)
                 Actions {
-                    TextButton(::cancel,enabled=!m.writing) { Text("Cancel") }
+                    TextButton(::cancel,Modifier.heightIn(min=Tokens.tapTarget),enabled=!m.writing) { Text("Cancel") }
                     Button({
                         warning=""
                         try {
@@ -293,7 +315,7 @@ class MainActivity : ComponentActivity() {
                             m.send(path,body,f.after)
                         }
                         catch(e: IllegalArgumentException) { warning=e.message.orEmpty() }
-                    },enabled=!m.writing) { Text(if(m.writing) "Saving…" else "Confirm") }
+                    },Modifier.heightIn(min=Tokens.tapTargetLg),enabled=!m.writing) { Text(if(m.writing) "Saving…" else "Confirm") }
                 }
             }
         }
