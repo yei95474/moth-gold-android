@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
             FilterChip(p.category==category.id,{search(category.id)},{ Text(category.s("name").take(28)) })
         }
     }
-    if(m.busy) Note(if(offers) stringResource(R.string.loading_offers) else "Loading requests…")
+    if(m.busy) Note(if(offers) stringResource(R.string.loading_offers) else "Loading requestsâ€¦")
     else if(m.error.isEmpty()) {
         if(m.content.items.isEmpty()) {
             Panel {
@@ -295,7 +295,7 @@ class MainActivity : ComponentActivity() {
                             m.send(path,body,f.after)
                         }
                         catch(e: IllegalArgumentException) { warning=e.message.orEmpty() }
-                    },enabled=!m.writing) { Text(if(m.writing) "Saving…" else "Confirm") }
+                    },enabled=!m.writing) { Text(if(m.writing) "Savingâ€¦" else "Confirm") }
                 }
             }
         }
