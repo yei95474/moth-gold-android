@@ -95,9 +95,9 @@ internal fun LazyListScope.listings(m: MarketModel) {
         if(owner!=null) Text(stringResource(R.string.offer_byline,owner.s("displayName"),r.optJSONObject("pilotArea")?.s("name").orEmpty()),
             color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
         if(offer) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Surface(color=Color(0xFFE9EEE9),shape=MaterialTheme.shapes.small) {
+            Surface(color=Tokens.chip,shape=MaterialTheme.shapes.small) {
                 Text(if(r.s("kind")=="service") "Service" else "Goods",
-                    Modifier.padding(horizontal=12.dp,vertical=4.dp),color=Color(0xFF244635))
+                    Modifier.padding(horizontal=Tokens.space3,vertical=Tokens.space1),color=Tokens.brandStrong)
             }
             Spacer(Modifier.width(12.dp))
             Text(if(r.isNull("price_amount")) "Request a quote" else "₱"+r.s("price_amount"),

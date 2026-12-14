@@ -40,10 +40,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handle(intent)
         setContent {
-            MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF315B47),onPrimary=Color.White,
-                background=Color(0xFFF7F5EF),surface=Color.White,onSurface=Color(0xFF1D2924),
-                onBackground=Color(0xFF1D2924),error=Color(0xFFA3332C),
-                outline=Color(0xFF59665F),secondaryContainer=Color(0xFFE9EEE9),outlineVariant=Color(0xFFDCE2DC))) {
+            SabaiTheme {
                 Market(model) { url -> startActivity(Intent(Intent.ACTION_VIEW,url.toUri())) }
             }
         }
@@ -63,12 +60,12 @@ class MainActivity : ComponentActivity() {
     Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
 }
 @Composable internal fun Note(text: String) {
-    Text(text,color=Color(0xFF59665F),style=MaterialTheme.typography.bodyMedium)
+    Text(text,color=Tokens.muted,style=MaterialTheme.typography.bodyMedium)
 }
 @Composable internal fun Panel(body: @Composable ColumnScope.()->Unit) {
-    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White),
-        shape=RoundedCornerShape(20.dp),border=BorderStroke(1.dp,Color(0xFFDCE2DC))) {
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=body)
+    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Tokens.surface),
+        shape=MaterialTheme.shapes.large,border=BorderStroke(1.dp,Tokens.border)) {
+        Column(Modifier.padding(Tokens.space4),verticalArrangement=Arrangement.spacedBy(Tokens.space2),content=body)
     }
 }
 @Composable internal fun Actions(body: @Composable RowScope.()->Unit) {
@@ -106,9 +103,9 @@ class MainActivity : ComponentActivity() {
         "Evidence" -> "Moderation"
         else -> p.screen
     }
-    Scaffold(containerColor = Color(0xFFF7F5EF)) { insets ->
+    Scaffold(containerColor = Tokens.canvas) { insets ->
         Row(Modifier.padding(insets).fillMaxSize().imePadding()) {
-            if (wide) NavigationRail(containerColor = Color.White) {
+            if (wide) NavigationRail(containerColor = Tokens.surface) {
                 tabs.forEach { tab ->
                     key(tab) {
                         NavigationRailItem(selected == tab, { m.tab(tab) },
@@ -162,17 +159,18 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (!wide && !typing) NavigationBar(containerColor=Color.White,windowInsets=WindowInsets(0)) {
+                if (!wide && !typing) NavigationBar(containerColor=Tokens.surface,windowInsets=WindowInsets(0)) {
                     tabs.forEach { tab ->
                         key(tab) {
                             NavigationBarItem(selected == tab, { m.tab(tab) },
                                 icon = { DestinationIcon(tab) },
                                 label = { Text(tab, textAlign=TextAlign.Center) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor=Color(0xFFE9EEE9),
-                                    selectedIconColor=Color(0xFF244635),
-                                    selectedTextColor=Color(0xFF244635),
-                                    unselectedIconColor=Color(0xFF59665F)))
+                                    indicatorColor=Tokens.chip,
+                                    selectedIconColor=Tokens.brandStrong,
+                                    selectedTextColor=Tokens.brandStrong,
+                                    unselectedIconColor=Tokens.muted,
+                                    unselectedTextColor=Tokens.muted))
                         }
                     }
                 }
@@ -219,13 +217,13 @@ class MainActivity : ComponentActivity() {
     Spacer(Modifier.height(12.dp))
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(input,{ input=it },Modifier.weight(1f),singleLine=true,isError=!valid,
-            shape=RoundedCornerShape(14.dp),
-            colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Color.White,
-                focusedContainerColor=Color.White, unfocusedBorderColor=Color(0xFFB4C2B7)),
+            shape=MaterialTheme.shapes.medium,
+            colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Tokens.surface,
+                focusedContainerColor=Tokens.surface),
             label={ Text(if(offers) stringResource(R.string.offer_query) else "Search requests by keyword") },
             keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search, autoCorrectEnabled=false),
             keyboardActions=KeyboardActions(onSearch={search(p.category)}))
-        Button({ search(p.category) },Modifier.heightIn(min=56.dp),shape=RoundedCornerShape(14.dp),enabled=valid) { Text(stringResource(R.string.search)) }
+        Button({ search(p.category) },Modifier.heightIn(min=56.dp),shape=MaterialTheme.shapes.medium,enabled=valid) { Text(stringResource(R.string.search)) }
     }
     Spacer(Modifier.height(16.dp))
     if (!valid) Alert(stringResource(R.string.offer_query_too_long,MAX_QUERY_LENGTH))
@@ -251,7 +249,7 @@ class MainActivity : ComponentActivity() {
                     Heading(if(offers) stringResource(R.string.no_offers) else "No matching requests.")
                     Text(if(filtered) "Try a different keyword or clear your filters."
                         else "New listings from your campus will appear here.",
-                        color=Color(0xFF59665F),textAlign=TextAlign.Center)
+                        color=Tokens.muted,textAlign=TextAlign.Center)
                     if(filtered) Act("Clear filters") { input=""; m.load(Page(p.screen)) }
                     else if(m.user.role=="guest") Button({m.tab("Account")}) { Text("Sign in to participate") }
                 }
@@ -266,7 +264,7 @@ class MainActivity : ComponentActivity() {
     fun cancel() { if(!m.writing) { m.form=null; m.dismissError() } }
     Dialog(::cancel,properties=DialogProperties(usePlatformDefaultWidth=false)) {
         Surface(Modifier.padding(16.dp).widthIn(max=560.dp).fillMaxWidth().imePadding(),shape=MaterialTheme.shapes.large) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(Tokens.space5),verticalArrangement=Arrangement.spacedBy(Tokens.space2)) {
                 Heading(f.title)
                 if(f.explanation.isNotBlank()) Note(f.explanation)
                 f.fields.forEach { field ->
