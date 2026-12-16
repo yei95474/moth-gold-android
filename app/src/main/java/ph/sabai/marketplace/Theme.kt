@@ -1,12 +1,21 @@
 package ph.sabai.marketplace
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 
@@ -47,9 +56,18 @@ internal object Tokens {
     val radiusSm = 8.dp
     val radiusMd = 14.dp
     val radiusLg = 20.dp
+    val cardElevation = 2.dp
+    val searchElevation = 6.dp
 }
 
 private const val BODY_LINE_HEIGHT = 1.65f
+private const val HEADING_LINE_HEIGHT = 1.2f
+
+internal fun Modifier.focusRing(shape: Shape = RoundedCornerShape(Tokens.radiusSm)): Modifier = composed {
+    var focused by remember { mutableStateOf(false) }
+    onFocusChanged { focused = it.isFocused }
+        .then(if (focused) Modifier.border(2.dp, Tokens.focus, shape) else Modifier)
+}
 
 @Composable
 internal fun SabaiTheme(content: @Composable () -> Unit) {
@@ -84,6 +102,12 @@ internal fun SabaiTheme(content: @Composable () -> Unit) {
             large = RoundedCornerShape(Tokens.radiusLg),
         ),
         typography = base.copy(
+            headlineLarge = base.headlineLarge.copy(lineHeight = HEADING_LINE_HEIGHT.em),
+            headlineMedium = base.headlineMedium.copy(lineHeight = HEADING_LINE_HEIGHT.em),
+            headlineSmall = base.headlineSmall.copy(lineHeight = HEADING_LINE_HEIGHT.em),
+            titleLarge = base.titleLarge.copy(lineHeight = HEADING_LINE_HEIGHT.em),
+            titleMedium = base.titleMedium.copy(lineHeight = HEADING_LINE_HEIGHT.em),
+            titleSmall = base.titleSmall.copy(lineHeight = HEADING_LINE_HEIGHT.em),
             bodyLarge = base.bodyLarge.copy(lineHeight = BODY_LINE_HEIGHT.em),
             bodyMedium = base.bodyMedium.copy(lineHeight = BODY_LINE_HEIGHT.em),
             bodySmall = base.bodySmall.copy(lineHeight = BODY_LINE_HEIGHT.em),
