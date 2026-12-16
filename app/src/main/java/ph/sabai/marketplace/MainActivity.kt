@@ -1,7 +1,10 @@
 package ph.sabai.marketplace
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -56,15 +59,32 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable internal fun Heading(title: String) {
-    Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+    Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold,color=Tokens.ink)
 }
 @Composable internal fun Note(text: String) {
     Text(text,color=Tokens.muted,style=MaterialTheme.typography.bodyMedium)
 }
+@Composable internal fun Badge(text: String,bg: Color = Tokens.chip,fg: Color = Tokens.brandStrong,border: Color? = null) {
+    Surface(color=bg,shape=MaterialTheme.shapes.small,
+        border=border?.let { BorderStroke(1.dp,it) }) {
+        Text(text,Modifier.padding(horizontal=Tokens.space3,vertical=Tokens.space1),
+            color=fg,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.SemiBold,maxLines=1)
+    }
+}
+@Composable internal fun Avatar(name: String,size: Dp = 36.dp) {
+    val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "S"
+    Box(Modifier.size(size).clip(CircleShape).background(Tokens.brand)
+        .border(1.5.dp,Tokens.accent,CircleShape),contentAlignment=Alignment.Center) {
+        Text(initial,color=Tokens.onBrand,fontWeight=FontWeight.Bold,
+            style=if(size >= 44.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge)
+    }
+}
 @Composable internal fun Panel(body: @Composable ColumnScope.()->Unit) {
-    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Tokens.surface),
+    Card(Modifier.fillMaxWidth(),
+        colors=CardDefaults.cardColors(containerColor=Tokens.surface),
+        elevation=CardDefaults.cardElevation(defaultElevation=Tokens.cardElevation),
         shape=MaterialTheme.shapes.large,border=BorderStroke(1.dp,Tokens.border)) {
-        Column(Modifier.padding(Tokens.space4),verticalArrangement=Arrangement.spacedBy(Tokens.space2),content=body)
+        Column(Modifier.padding(Tokens.space4),verticalArrangement=Arrangement.spacedBy(Tokens.space3),content=body)
     }
 }
 @Composable internal fun Actions(body: @Composable RowScope.()->Unit) {
@@ -72,8 +92,11 @@ class MainActivity : ComponentActivity() {
         verticalAlignment=Alignment.CenterVertically,content=body)
 }
 @Composable internal fun Act(label: String,click: ()->Unit) {
-    OutlinedButton(onClick=click,modifier=Modifier.heightIn(min=Tokens.tapTarget),
-        shape=MaterialTheme.shapes.small,border=BorderStroke(1.dp,Tokens.border)) { Text(label) }
+    OutlinedButton(onClick=click,modifier=Modifier.heightIn(min=Tokens.tapTarget).focusRing(),
+        shape=MaterialTheme.shapes.small,border=BorderStroke(1.dp,Tokens.border),
+        colors=ButtonDefaults.outlinedButtonColors(containerColor=Tokens.surface,contentColor=Tokens.brandStrong)) {
+        Text(label,fontWeight=FontWeight.Medium)
+    }
 }
 @Composable private fun Alert(text: String) {
     Surface(Modifier.fillMaxWidth(),color=Tokens.warningBg,shape=MaterialTheme.shapes.small,
@@ -127,17 +150,19 @@ class MainActivity : ComponentActivity() {
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (!compactHeight || p.screen !in tabs) {
-                    Surface(color = Tokens.brandStrong, modifier = Modifier.fillMaxWidth()) {
+                    Surface(color=Tokens.brandStrong,modifier=Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(horizontal=Tokens.space4).heightIn(min=Tokens.header),
                                 verticalAlignment=Alignment.CenterVertically) {
                                 Image(painterResource(R.drawable.ic_sabai),null,Modifier.size(Tokens.brandIcon))
-                                Spacer(Modifier.width(Tokens.space2))
+                                Spacer(Modifier.width(Tokens.space3))
                                 Text(stringResource(R.string.app_name),color=Tokens.onBrand,
                                     style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
                                 if(p.screen !in tabs && m.canBack) {
-                                    TextButton({ m.back() },Modifier.heightIn(min=Tokens.tapTarget)) { Text("Back",color=Tokens.onBrand) }
+                                    TextButton({ m.back() },Modifier.heightIn(min=Tokens.tapTarget)) {
+                                        Text("Back",color=Tokens.onBrand,fontWeight=FontWeight.SemiBold)
+                                    }
                                 } else {
                                     Text("Campus market",color=Tokens.canvas,style=MaterialTheme.typography.bodyMedium)
                                 }
@@ -148,7 +173,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Column(Modifier.weight(1f).widthIn(max=Tokens.contentWidth).fillMaxWidth()
                     .padding(horizontal=if(wide) Tokens.space8 else Tokens.space4)) {
-                    if (m.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (m.busy) LinearProgressIndicator(Modifier.fillMaxWidth(),color=Tokens.brand,trackColor=Tokens.chip)
                     if (m.notice.isNotEmpty()) Surface(Modifier.fillMaxWidth().padding(top=Tokens.space2),
                         color=Tokens.chip,shape=MaterialTheme.shapes.small,border=BorderStroke(1.dp,Tokens.border)) {
                         Text(m.notice,Modifier.padding(Tokens.space3).semantics { liveRegion=LiveRegionMode.Polite },
@@ -161,13 +186,13 @@ class MainActivity : ComponentActivity() {
                         Act(stringResource(R.string.retry)) { keyboardFocus.clearFocus(); m.load() }
                     }
                     LazyColumn(Modifier.fillMaxSize(),state=list,verticalArrangement=Arrangement.spacedBy(Tokens.space4),
-                        contentPadding=PaddingValues(vertical=Tokens.space5)) {
+                        contentPadding=PaddingValues(vertical=Tokens.space4)) {
                         if(p.screen in listOf("Offers","Requests")) item { Discovery(m) }
                         else item {
-                            Row(verticalAlignment=Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                                 Heading(p.screen)
                                 Spacer(Modifier.weight(1f))
-                                TextButton({m.load()},Modifier.heightIn(min=Tokens.tapTarget)) { Text("Refresh") }
+                                TextButton({m.load()},Modifier.heightIn(min=Tokens.tapTarget).focusRing()) { Text("Refresh") }
                             }
                         }
                         if(p==m.page && !m.busy && (m.error.isEmpty() || p.screen=="Account")) {
@@ -178,20 +203,26 @@ class MainActivity : ComponentActivity() {
                                 else -> staff(m)
                             }
                         }
+                        item { MarketplaceFooter(launch) }
                     }
                 }
-                if (!wide && !typing) NavigationBar(containerColor=Tokens.surface,windowInsets=WindowInsets(0)) {
-                    tabs.forEach { tab ->
-                        key(tab) {
-                            NavigationBarItem(selected == tab, { m.tab(tab) },
-                                icon = { DestinationIcon(tab) },
-                                label = { Text(tab, textAlign=TextAlign.Center) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor=Tokens.chip,
-                                    selectedIconColor=Tokens.brandStrong,
-                                    selectedTextColor=Tokens.brandStrong,
-                                    unselectedIconColor=Tokens.muted,
-                                    unselectedTextColor=Tokens.muted))
+                if (!wide && !typing) Surface(shadowElevation=8.dp,color=Tokens.surface) {
+                    Column {
+                        HorizontalDivider(color=Tokens.border)
+                        NavigationBar(containerColor=Tokens.surface,tonalElevation=0.dp,windowInsets=WindowInsets(0)) {
+                            tabs.forEach { tab ->
+                                key(tab) {
+                                    NavigationBarItem(selected == tab, { m.tab(tab) },
+                                        icon = { DestinationIcon(tab) },
+                                        label = { Text(tab, textAlign=TextAlign.Center, fontWeight=if(selected==tab) FontWeight.Bold else FontWeight.Medium) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            indicatorColor=Tokens.chip,
+                                            selectedIconColor=Tokens.brandStrong,
+                                            selectedTextColor=Tokens.brandStrong,
+                                            unselectedIconColor=Tokens.muted,
+                                            unselectedTextColor=Tokens.muted))
+                                }
+                            }
                         }
                     }
                 }
@@ -210,6 +241,24 @@ class MainActivity : ComponentActivity() {
         else -> R.drawable.nav_listings
     }
     Icon(painterResource(resource), contentDescription=null)
+}
+
+@Composable private fun MarketplaceFooter(launch: (String)->Unit) {
+    Column(Modifier.fillMaxWidth().padding(top=Tokens.space4,bottom=Tokens.space2),
+        verticalArrangement=Arrangement.spacedBy(Tokens.space2)) {
+        HorizontalDivider(color=Tokens.border)
+        Actions {
+            for((label,path) in listOf("Privacy" to "privacy","Terms" to "terms",
+                "Cookies" to "cookies","Data deletion" to "data-deletion")) {
+                TextButton({ launch("https://moth-gold-web.vercel.app/"+path) },
+                    Modifier.heightIn(min=Tokens.tapTarget)) {
+                    Text(label,color=Tokens.muted,style=MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        Text("© 2026 SaBai · Community marketplace for local goods and services",
+            color=Tokens.muted,style=MaterialTheme.typography.labelSmall)
+    }
 }
 
 @Composable private fun Discovery(m: MarketModel) {
@@ -231,51 +280,126 @@ class MainActivity : ComponentActivity() {
         focus.clearFocus(force=true)
         if(valid) m.load(p.copy(query=input.trim(),category=category,number=1))
     }
-    Spacer(Modifier.height(Tokens.space1))
-    Text(if(offers) "Explore offers" else "Community requests",
-        Modifier.semantics { heading() }, style=MaterialTheme.typography.headlineMedium,
-        fontWeight=FontWeight.Bold)
-    Spacer(Modifier.height(Tokens.space3))
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Tokens.space2)) {
-        OutlinedTextField(input,{ input=it },Modifier.weight(1f),singleLine=true,isError=!valid,
-            shape=MaterialTheme.shapes.medium,
-            colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Tokens.surface,
-                focusedContainerColor=Tokens.surface),
-            label={ Text(if(offers) stringResource(R.string.offer_query) else "Search requests by keyword") },
-            keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search, autoCorrectEnabled=false),
-            keyboardActions=KeyboardActions(onSearch={search(p.category)}))
-        Button({ search(p.category) },Modifier.heightIn(min=56.dp),shape=MaterialTheme.shapes.medium,enabled=valid) { Text(stringResource(R.string.search)) }
-    }
-    Spacer(Modifier.height(Tokens.space4))
-    if (!valid) Alert(stringResource(R.string.offer_query_too_long,MAX_QUERY_LENGTH))
-
-    if (m.categories.isNotEmpty() || m.member) Actions {
-        if(m.member && m.categories.any { it.optBoolean("is_active") })
-            Act(if(offers) "New offer" else "New request") { m.listing(offers) }
-        FilterChip(p.category=="",{search("")},{ Text("All categories") })
-        m.categories.forEach { category ->
-            FilterChip(p.category==category.id,{search(category.id)},{ Text(category.s("name").take(28)) })
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(Tokens.space3)) {
+        // Standard marketplace top search bar card
+        Surface(Modifier.fillMaxWidth(),color=Tokens.surface,shape=MaterialTheme.shapes.large,
+            shadowElevation=Tokens.searchElevation,border=BorderStroke(1.dp,Tokens.border)) {
+            Column(Modifier.fillMaxWidth().padding(Tokens.space4),
+                verticalArrangement=Arrangement.spacedBy(Tokens.space3)) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(Tokens.space1)) {
+                        Text(if(offers) "Explore offers" else "Community requests",
+                            Modifier.semantics { heading() },style=MaterialTheme.typography.headlineSmall,
+                            fontWeight=FontWeight.Bold,color=Tokens.ink)
+                    }
+                    if(m.member && m.categories.any { it.optBoolean("is_active") }) {
+                        Button({ m.listing(offers) },Modifier.heightIn(min=Tokens.tapTarget).focusRing(),
+                            shape=MaterialTheme.shapes.small,
+                            colors=ButtonDefaults.buttonColors(containerColor=Tokens.brand,contentColor=Tokens.onBrand)) {
+                            Text(if(offers) "New offer" else "New request",fontWeight=FontWeight.SemiBold)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(Tokens.space2)) {
+                    OutlinedTextField(input,{ input=it },Modifier.weight(1f),singleLine=true,isError=!valid,
+                        shape=MaterialTheme.shapes.small,
+                        colors=OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor=Tokens.canvas,
+                            focusedContainerColor=Tokens.surface,
+                            unfocusedBorderColor=Tokens.border,
+                            focusedBorderColor=Tokens.focus),
+                        label={ Text(if(offers) stringResource(R.string.offer_query) else "Search requests by keyword") },
+                        keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search, autoCorrectEnabled=false),
+                        keyboardActions=KeyboardActions(onSearch={search(p.category)}))
+                    Button({ search(p.category) },Modifier.heightIn(min=56.dp).focusRing(),
+                        shape=MaterialTheme.shapes.small,enabled=valid,
+                        colors=ButtonDefaults.buttonColors(containerColor=Tokens.brand,contentColor=Tokens.onBrand)) {
+                        Text(stringResource(R.string.search),fontWeight=FontWeight.SemiBold)
+                    }
+                }
+                if (!valid) Alert(stringResource(R.string.offer_query_too_long,MAX_QUERY_LENGTH))
+            }
         }
-    }
-    if(m.busy) Note(if(offers) stringResource(R.string.loading_offers) else "Loading requests…")
-    else if(m.error.isEmpty()) {
-        if(m.content.items.isEmpty()) {
-            Panel {
-                val filtered = p.query.isNotEmpty() || p.category.isNotEmpty()
-                Column(Modifier.fillMaxWidth().padding(vertical=Tokens.space3),
-                    horizontalAlignment=Alignment.CenterHorizontally,
-                    verticalArrangement=Arrangement.spacedBy(Tokens.space3)) {
-                    if (!filtered) Image(painterResource(R.drawable.campus_market),null,
-                        Modifier.widthIn(max=320.dp).fillMaxWidth().aspectRatio(320f/170))
-                    Heading(if(offers) stringResource(R.string.no_offers) else "No matching requests.")
-                    Text(if(filtered) "Try a different keyword or clear your filters."
-                        else "New listings from your campus will appear here.",
-                        color=Tokens.muted,textAlign=TextAlign.Center)
-                    if(filtered) Act("Clear filters") { input=""; m.load(Page(p.screen)) }
-                    else if(m.user.role=="guest") Button({m.tab("Account")},Modifier.heightIn(min=Tokens.tapTargetLg)) { Text("Sign in to participate") }
+
+        // Standard marketplace category rail
+        if (m.categories.isNotEmpty()) {
+            Column(verticalArrangement=Arrangement.spacedBy(Tokens.space1)) {
+                Text("Categories",color=Tokens.muted,style=MaterialTheme.typography.labelLarge,fontWeight=FontWeight.SemiBold)
+                Actions {
+                    val chipColors = FilterChipDefaults.filterChipColors(
+                        containerColor=Tokens.surface,
+                        labelColor=Tokens.ink,
+                        selectedContainerColor=Tokens.brand,
+                        selectedLabelColor=Tokens.onBrand,
+                        selectedLeadingIconColor=Tokens.onBrand
+                    )
+                    FilterChip(p.category=="",{search("")},{ Text("All categories",fontWeight=FontWeight.Medium) },
+                        Modifier.focusRing(),
+                        shape=MaterialTheme.shapes.small,colors=chipColors,
+                        border=FilterChipDefaults.filterChipBorder(
+                            enabled=true, selected=p.category=="",
+                            borderColor=Tokens.border, selectedBorderColor=Tokens.brand
+                        ))
+                    m.categories.forEach { category ->
+                        val active = p.category==category.id
+                        val isActiveCat = category.optBoolean("is_active",true)
+                        val catTitle = category.s("name").take(28) + if(!isActiveCat) " (Inactive)" else ""
+                        FilterChip(active,{search(category.id)},{ Text(catTitle,fontWeight=FontWeight.Medium) },
+                            Modifier.focusRing(),
+                            shape=MaterialTheme.shapes.small,colors=chipColors,
+                            border=FilterChipDefaults.filterChipBorder(
+                                enabled=true, selected=active,
+                                borderColor=Tokens.border, selectedBorderColor=Tokens.brand
+                            ))
+                    }
                 }
             }
-        } else Note(if(offers) stringResource(R.string.offer_result_count,m.content.items.size) else "Requests shown: "+m.content.items.size)
+        }
+
+        if(m.busy) Note(if(offers) stringResource(R.string.loading_offers) else "Loading requests…")
+        else if(m.error.isEmpty()) {
+            if(m.content.items.isEmpty()) {
+                Panel {
+                    val filtered = p.query.isNotEmpty() || p.category.isNotEmpty()
+                    Column(Modifier.fillMaxWidth().padding(vertical=Tokens.space3),
+                        horizontalAlignment=Alignment.CenterHorizontally,
+                        verticalArrangement=Arrangement.spacedBy(Tokens.space3)) {
+                        if (!filtered) Surface(color=Tokens.canvas,shape=MaterialTheme.shapes.medium,
+                            border=BorderStroke(1.dp,Tokens.border)) {
+                            Image(painterResource(R.drawable.campus_market),null,
+                                Modifier.padding(Tokens.space3).widthIn(max=300.dp).fillMaxWidth().aspectRatio(320f/170))
+                        }
+                        Heading(if(offers) stringResource(R.string.no_offers) else "No matching requests.")
+                        Text(if(filtered) "Try a different keyword or clear your filters to browse all campus listings."
+                            else if (offers) "Available campus offers will appear here." else "New requests will appear here.",
+                            color=Tokens.muted,textAlign=TextAlign.Center,style=MaterialTheme.typography.bodyMedium)
+                        if(filtered) Act("Clear filters") { input=""; m.load(Page(p.screen)) }
+                        else if(m.user.role=="guest") Button({m.tab("Account")},
+                            Modifier.fillMaxWidth().heightIn(min=Tokens.tapTargetLg).focusRing(),
+                            shape=MaterialTheme.shapes.small,
+                            colors=ButtonDefaults.buttonColors(containerColor=Tokens.brand,contentColor=Tokens.onBrand)) {
+                            Text("Sign in to participate",fontWeight=FontWeight.SemiBold)
+                        }
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.SpaceBetween) {
+                    Note(if(offers) stringResource(R.string.offer_result_count,m.content.items.size) else "Requests shown: "+m.content.items.size)
+                    Row(horizontalArrangement=Arrangement.spacedBy(Tokens.space2),verticalAlignment=Alignment.CenterVertically) {
+                        if(p.query.isNotEmpty() || p.category.isNotEmpty()) {
+                            TextButton({ input=""; m.load(Page(p.screen)) },
+                                Modifier.heightIn(min=Tokens.tapTarget).focusRing()) {
+                                Text("Reset",color=Tokens.brand,fontWeight=FontWeight.SemiBold)
+                            }
+                        }
+                        Text("Newest first", color = Tokens.muted, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
     }
 }
 

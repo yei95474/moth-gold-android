@@ -18,11 +18,19 @@ internal fun LazyListScope.staff(m: MarketModel) {
         "Moderation" -> {
             val reason=listOf(Field("reason","Decision reason"))
             item {
-                Note("Claim an open report before reviewing evidence or deciding.")
-                Act("Reinstate by account ID") {
-                    m.form=Form("Reinstate account","actions/reinstate/{account}",listOf(Field("account","Account UUID"))+reason)
+                Panel {
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.SpaceBetween) {
+                        Heading("Report queue")
+                        Badge("${c.items.size} open",bg=if(c.items.isEmpty()) Tokens.chip else Tokens.warningBg,
+                            fg=Tokens.brandStrong,border=if(c.items.isEmpty()) Tokens.border else Tokens.warningBorder)
+                    }
+                    Note("Claim an open report before reviewing evidence or deciding.")
+                    Act("Reinstate by account ID") {
+                        m.form=Form("Reinstate account","actions/reinstate/{account}",listOf(Field("account","Account UUID"))+reason)
+                    }
+                    if(c.items.isEmpty()) Note("No open reports.")
                 }
-                if(c.items.isEmpty()) Note("No open reports.")
             }
             items(c.items) { r ->
                 val kind=r.s("target_type")
@@ -54,15 +62,22 @@ internal fun LazyListScope.staff(m: MarketModel) {
                 listOf(Field("name","Category name",r?.s("name").orEmpty()),
                     Field("active","Visibility",r?.s("is_active") ?: "true",mapOf("true" to "Active","false" to "Inactive"))))
             item {
-                val days=c["setting"].find { it.s("name")=="listing_expiry_days" }?.s("value").orEmpty()
-                Heading("Listing expiry · "+days+" days")
-                Actions {
-                    Act("Set expiry") { m.action("Set expiry","expiry",fresh(),listOf(Field("days","Days",days))) }
-                    Act("Add category") { edit(null) }
-                }
-                Act("Publish community rules") {
-                    m.action("Publish community rules","publish",fresh(),listOf(Field("title","Title"),Field("version","Version"),
-                        Field("body","Approved text")),row("type" to "community_rules"),"This version takes effect immediately.")
+                Panel {
+                    val days=c["setting"].find { it.s("name")=="listing_expiry_days" }?.s("value").orEmpty()
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.SpaceBetween) {
+                        Heading("Listing expiry · "+days+" days")
+                        Badge("${c.items.size} categories",bg=Tokens.chip,fg=Tokens.brandStrong)
+                    }
+                    HorizontalDivider(color=Tokens.border)
+                    Actions {
+                        Act("Set expiry") { m.action("Set expiry","expiry",fresh(),listOf(Field("days","Days",days))) }
+                        Act("Add category") { edit(null) }
+                    }
+                    Act("Publish community rules") {
+                        m.action("Publish community rules","publish",fresh(),listOf(Field("title","Title"),Field("version","Version"),
+                            Field("body","Approved text")),row("type" to "community_rules"),"This version takes effect immediately.")
+                    }
                 }
             }
             items(c.items) { category ->
@@ -97,11 +112,18 @@ internal fun LazyListScope.staff(m: MarketModel) {
         }
         "Operations" -> {
             item {
-                Heading("Backups & recovery")
-                Text("Schedule the actual job in the operations console. These records track operator checks only.")
-                Note("Copy the snapshot, receipts, deletion decisions and private photos. Verify the latest job, counts, sizes and SHA-256 hashes. Restore to an empty isolated project with integrations disabled. Apply later deletions and retention limits. Test archived access denial and owner photo recovery before recording success.")
-                Act("Record schedule") { m.action("Record schedule","backup",fresh(),
-                    listOf(Field("scheduledAt","Scheduled time (ISO with zone)")),row("status" to "scheduled")) }
+                Panel {
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.SpaceBetween) {
+                        Heading("Backups & recovery")
+                        Badge("${c["backup_run"].size} runs",bg=Tokens.chip,fg=Tokens.brandStrong)
+                    }
+                    Text("Schedule the actual job in the operations console. These records track operator checks only.",
+                        color=Tokens.ink,style=MaterialTheme.typography.bodyMedium)
+                    Note("Copy the snapshot, receipts, deletion decisions and private photos. Verify the latest job, counts, sizes and SHA-256 hashes. Restore to an empty isolated project with integrations disabled. Apply later deletions and retention limits. Test archived access denial and owner photo recovery before recording success.")
+                    Act("Record schedule") { m.action("Record schedule","backup",fresh(),
+                        listOf(Field("scheduledAt","Scheduled time (ISO with zone)")),row("status" to "scheduled")) }
+                }
             }
             items(c["backup_run"].sortedByDescending { it.s("scheduled_at") }) { run ->
                 Panel {
