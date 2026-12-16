@@ -78,6 +78,7 @@ internal class MarketModel : ViewModel() {
     var notice by mutableStateOf(""); private set
     var form by mutableStateOf<Form?>(null)
     private var job: Job? = null
+    private var catalogJob: Job? = null
     val member get() = user.role == "contributor"
     val canBack get() = history.isNotEmpty() || page != Page()
     init { load() }
@@ -111,29 +112,45 @@ internal class MarketModel : ViewModel() {
         val current = api
         val p=page
         val identity=user
-        val result = withContext(Dispatchers.IO) { current.fetch(p,identity) }
+        val result = if (p.screen == "Offers") {
+            val request = scope.async(Dispatchers.IO) { current.fetch(p, identity) }
+            try {
+                withTimeoutOrNull(12_000) { request.await() }
+                    ?: throw Failure(408, "Offer search timed out.")
+            } finally {
+                request.cancel()
+            }
+        } else {
+            withContext(Dispatchers.IO) { current.fetch(p, identity) }
+        }
         if(member && p.screen in listOf("My listings","Offers","Requests")) {
             categories=withContext(Dispatchers.IO) { current.sync("category").sortedBy { it.optInt("rank") } }
         }
         content=result
         if (p.screen=="Pilot") categories=result.items
         if (p.screen=="Offers" && !member) {
-            categories=withContext(Dispatchers.IO) {
+            catalogJob?.cancel()
+            val inferred = result.items.mapNotNull {
+                val id = it.s("category_uuid")
+                if (id.isBlank()) null else row("uuid" to id, "name" to ("Like " + it.s("title")))
+            }
+            categories = (categories + inferred).distinctBy { it.id }
+            // Catalog failure must not block available offers or their empty state.
+            catalogJob = scope.launch {
                 try {
-                    MarketApi().call("categories").rows()
-                } catch (e: Failure) {
-                    // Older pilot proxies may not serve the catalog yet.
-                    if (e.status != 404 && e.status != 302) throw e
-                    (categories+result.items.mapNotNull {
-                        val id=it.s("category_uuid")
-                        if (id.isBlank()) null else row("uuid" to id,"name" to ("Like "+it.s("title")))
-                    }).distinctBy { it.id }
+                    val catalog = withContext(Dispatchers.IO) { MarketApi().call("categories").rows() }
+                    if (api === current && page.screen == "Offers") categories = catalog
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Keep cached or inferred categories until the next browse request.
                 }
             }
         }
     }
     fun load(next: Page = page, push: Boolean=false) {
         if (writing) return
+        catalogJob?.cancel()
         if (push) history.add(page)
         page=next
         content=Content()
