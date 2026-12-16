@@ -2,6 +2,7 @@ package ph.sabai.marketplace
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -154,7 +155,7 @@ class MainActivity : ComponentActivity() {
                         Column(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(horizontal=Tokens.space4).heightIn(min=Tokens.header),
                                 verticalAlignment=Alignment.CenterVertically) {
-                                Image(painterResource(R.drawable.ic_sabai),null,Modifier.size(Tokens.brandIcon))
+                                Image(painterResource(R.drawable.ic_sabai),null,Modifier.size(Tokens.brandIcon).clip(RoundedCornerShape(13.dp)))
                                 Spacer(Modifier.width(Tokens.space3))
                                 Text(stringResource(R.string.app_name),color=Tokens.onBrand,
                                     style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
